@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>单词大战僵尸 · 三端版（手机 / 平板 / 网页）</title>
+<style>
+/* ================= 基础与卡通主题 ================= */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --green-dark:#2f5d2f; --green:#4caf50; --green-light:#8bc34a; --lawn:#7cb342;
+  --sun:#ffd54f; --sun-deep:#f9a825; --brown:#6d4c41; --zombie:#90a959;
+  --panel:#fffdf5; --danger:#e53935; --ice:#4fc3f7; --ink:#333a2e;
+}
+html,body{height:100%}
+body{
+  font-family:"Microsoft YaHei UI","微软雅黑","PingFang SC",system-ui,sans-serif;
+  color:var(--ink);background:#20331f;overflow-x:hidden;
+  user-select:none;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+.view{display:none;min-height:100vh}
+.view.active{display:flex;flex-direction:column;align-items:center}
+.card{background:var(--panel);border:3px solid var(--green-dark);border-radius:20px;
+  box-shadow:0 6px 0 rgba(0,0,0,.25)}
+
+/* ================= 主菜单 ================= */
+#view-menu{
+  background:linear-gradient(180deg,#8ed6ff 0%,#bfe8ff 38%,#9ccc65 38.2%,#689f38 100%);
+  padding:28px 16px 40px;justify-content:flex-start;gap:18px}
+.logo{text-align:center;margin-top:10px}
+.logo h1{
+  font-size:clamp(34px,7vw,58px);color:#fff;letter-spacing:4px;
+  text-shadow:3px 3px 0 var(--green-dark),6px 6px 0 rgba(0,0,0,.25)}
+.logo p{margin-top:10px;font-size:16px;color:#1b3a1b;background:rgba(255,255,255,.75);
+  display:inline-block;padding:6px 16px;border-radius:999px;border:2px solid var(--green-dark)}
+.level-row{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;max-width:980px}
+.level-card{width:270px;padding:20px 18px;text-align:left;transition:transform .15s}
+.level-card:not(.locked):hover{transform:translateY(-5px)}
+.level-card.locked{opacity:.55;filter:grayscale(.7)}
+.level-card h3{font-size:22px;color:var(--green-dark);margin-bottom:8px}
+.level-card .tag{display:inline-block;background:var(--sun);color:#5d4037;font-weight:bold;
+  font-size:13px;padding:3px 10px;border-radius:999px;margin-bottom:10px;border:2px solid #f0b400}
+.level-card ul{list-style:none;font-size:14px;line-height:1.9;color:#4d5a42}
+.level-card .best{margin-top:10px;font-size:13px;color:var(--sun-deep);font-weight:bold}
+.menu-actions{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.btn{
+  background:var(--sun);color:#4e342e;font-weight:bold;font-size:17px;
+  border:3px solid var(--green-dark);border-radius:14px;padding:11px 26px;
+  box-shadow:0 4px 0 var(--green-dark);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--green-dark)}
+.btn.green{background:var(--green-light);color:#1b3a1b}
+.btn.blue{background:var(--ice);color:#0d3c55}
+.btn.ghost{background:#fff}
+.btn.danger{background:#ef9a9a;color:#5b1616}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ================= 帮助页 ================= */
+#view-help{background:linear-gradient(180deg,#e8f7ff,#f3fae6);padding:26px 16px}
+.help-box{max-width:860px;width:100%;padding:26px 30px}
+.help-box h2{color:var(--green-dark);font-size:24px;margin-bottom:14px}
+.help-box h4{color:#33691e;margin:16px 0 6px;font-size:17px}
+.help-box p,.help-box li{font-size:15px;line-height:1.9;color:#404b38}
+.help-box ul{padding-left:22px}
+.help-box .note{margin-top:18px;background:#fff8e1;border:2px dashed #f0b400;border-radius:12px;
+  padding:12px 16px;font-size:13.5px;line-height:1.8;color:#6d5500}
+
+/* ================= 战斗界面 ================= */
+#view-battle{background:#173016;padding:8px 10px 12px;gap:8px}
+.hud{width:100%;max-width:1000px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--panel);border:3px solid var(--green-dark);border-radius:14px;padding:8px 12px}
+.hud .sun-counter{display:flex;align-items:center;gap:7px;font-size:22px;font-weight:bold;color:#bf6000}
+.sun-dot{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff59d,#ffb300);
+  border:2px solid #e69500;box-shadow:0 0 8px #ffd54f}
+.hud .wave-info{font-size:14px;font-weight:bold;color:var(--green-dark)}
+.hud .combo{font-size:16px;font-weight:bold;color:var(--danger);min-width:96px}
+.hud .spacer{flex:1}
+.hud .mini-btn{font-size:13px;padding:7px 12px;border-radius:10px;border:2px solid var(--green-dark);
+  background:#fff;font-weight:bold}
+.hud .mini-btn.off{opacity:.5}
+.canvas-wrap{width:100%;max-width:1000px;position:relative;border:4px solid var(--green-dark);
+  border-radius:16px;overflow:hidden;background:#558b2f}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+
+/* 战斗右侧控制区包裹：桌面纵向排版时透明无痕，手机横屏时变成侧栏 */
+.battle-side{display:contents}
+
+/* 暂停遮罩 */
+.pause-mask{position:absolute;inset:0;background:rgba(20,35,18,.84);z-index:20;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  padding:20px;text-align:center}
+.pause-mask.show{display:flex}
+.pause-mask h3{color:#fff;font-size:clamp(20px,3vw,28px);letter-spacing:3px;margin-bottom:4px}
+.pause-mask p{color:#dcedc8;font-size:14px;line-height:1.7;margin-bottom:6px}
+.pause-mask .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+
+/* 手机竖屏旋转提示 */
+#rotate-tip{position:fixed;inset:0;z-index:200;background:#173016;color:#fff;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  padding:24px;text-align:center;
+  padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+#rotate-tip .phone-icon{font-size:54px;line-height:1;animation:rotphone 1.6s ease-in-out infinite}
+@keyframes rotphone{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+#rotate-tip b{font-size:21px;letter-spacing:2px}
+#rotate-tip p{font-size:15px;line-height:1.7;max-width:340px;color:#c5e1a5}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:760px){
+  #rotate-tip{display:flex}
+}
+
+/* 触屏设备按钮热区保底 */
+@media (pointer:coarse){
+  .btn{min-height:44px}
+  .hud .mini-btn{min-height:38px}
+  .opt .letter{width:34px;height:34px;flex-basis:34px}
+}
+
+/* 植物卡栏 */
+.plant-bar{width:100%;max-width:1000px;display:flex;gap:8px;background:#3e2723;border:3px solid #241310;
+  border-radius:14px;padding:8px}
+.plant-card{position:relative;width:96px;flex:0 0 auto;background:#d7ccc8;border:2px solid #8d6e63;
+  border-radius:10px;padding:6px 4px;text-align:center;overflow:hidden}
+.plant-card .pc-icon{font-size:30px;line-height:1.1}
+.plant-card .pc-name{font-size:12.5px;font-weight:bold;color:#3e2723;margin-top:2px}
+.plant-card .pc-cost{font-size:13px;font-weight:bold;color:#bf6000}
+.plant-card.selected{outline:4px solid var(--sun);background:#fff3cd}
+.plant-card.poor{filter:grayscale(.8) brightness(.75)}
+.plant-card .cool-mask{position:absolute;left:0;right:0;bottom:0;background:rgba(20,20,20,.62);
+  width:100%;pointer-events:none}
+
+/* 答题面板 */
+.quiz{width:100%;max-width:1000px;background:var(--panel);border:3px solid var(--green-dark);
+  border-radius:16px;padding:12px 16px 14px}
+.quiz-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.q-badge{background:var(--green-dark);color:#fff;font-size:12.5px;font-weight:bold;
+  padding:4px 11px;border-radius:999px}
+.q-word{font-size:clamp(20px,3.4vw,28px);font-weight:bold;color:#1b3a1b}
+.q-ipa{color:#6d7a60;font-size:14px}
+.timer{flex:1;min-width:120px;height:14px;background:#e0e0d8;border-radius:999px;overflow:hidden;
+  border:2px solid #b9c2ae;display:none}
+.timer.on{display:block}
+.timer-fill{height:100%;width:100%;background:linear-gradient(90deg,#66bb6a,#cddc39);border-radius:999px}
+.timer-fill.low{background:linear-gradient(90deg,#ff8a65,#e53935)}
+.q-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.opt{background:#fff;border:3px solid #9db489;border-radius:12px;padding:13px 10px;font-size:clamp(15px,2.4vw,19px);
+  font-weight:bold;color:#2e3b25;text-align:left;display:flex;align-items:center;gap:9px;
+  transition:transform .08s;box-shadow:0 3px 0 #9db489}
+.opt:active{transform:translateY(2px)}
+.opt .letter{background:var(--green-light);color:#1b3a1b;border-radius:8px;width:30px;height:30px;
+  flex:0 0 30px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.opt.correct{background:#c8e6c9;border-color:#2e7d32;animation:pop .3s}
+.opt.wrong{background:#ffcdd2;border-color:#c62828;animation:shake .35s}
+.opt.dim{opacity:.45}
+@keyframes pop{0%{transform:scale(.92)}60%{transform:1.06}100%{transform:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.q-feedback{min-height:24px;margin-top:8px;font-size:14px;font-weight:bold;color:#558b2f}
+.q-feedback.bad{color:#c62828}
+.speak-btn{background:#e3f2fd;border:2px solid #64b5f6;border-radius:999px;padding:5px 13px;
+  font-size:13px;font-weight:bold;color:#1565c0}
+
+/* 结算页 */
+#view-result{background:linear-gradient(180deg,#20331b,#3e5f2c);padding:40px 16px;justify-content:center}
+.result-box{width:min(560px,96vw);padding:28px;text-align:center}
+.result-box h2{font-size:34px;margin-bottom:14px}
+.result-box.win h2{color:#2e7d32}.result-box.lose h2{color:#c62828}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0}
+.stat-grid div{background:#f4f8ec;border-radius:12px;padding:12px 6px;border:2px solid #c5d6b5}
+.stat-grid b{display:block;font-size:26px;color:var(--green-dark)}
+.stat-grid span{font-size:12.5px;color:#6a775f}
+.wrong-list{text-align:left;max-height:180px;overflow:auto;background:#fff8e1;border-radius:10px;
+  padding:10px 14px;font-size:14px;line-height:1.8;margin-bottom:16px}
+.result-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* 飘字与 toast */
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(30,50,25,.92);
+  color:#fff;padding:12px 24px;border-radius:999px;font-size:16px;font-weight:bold;z-index:99;
+  opacity:0;pointer-events:none;transition:opacity .25s;border:2px solid #8bc34a}
+#toast.show{opacity:1}
+/* ================= 三端响应式 ================= */
+/* 安全区（刘海屏 / 手势条） */
+#view-menu{padding-top:max(28px,env(safe-area-inset-top));
+  padding-bottom:max(40px,env(safe-area-inset-bottom));
+  padding-left:max(16px,env(safe-area-inset-left));
+  padding-right:max(16px,env(safe-area-inset-right))}
+#view-battle{padding-top:max(8px,env(safe-area-inset-top));
+  padding-bottom:max(12px,env(safe-area-inset-bottom));
+  padding-left:max(10px,env(safe-area-inset-left));
+  padding-right:max(10px,env(safe-area-inset-right))}
+
+/* 手机竖屏与窄窗口 */
+@media (max-width:640px){
+  .plant-card{width:78px}.plant-card .pc-icon{font-size:24px}
+  .q-options{grid-template-columns:1fr}
+  .level-card{width:100%}
+  .help-box{padding:20px 16px}
+  .logo p{font-size:14px}
+}
+
+/* 手机横屏：战场在左、控制面板在右，吃满高度 */
+@media (orientation:landscape) and (max-height:540px){
+  #view-battle{flex-direction:row;align-items:stretch;height:100vh;gap:6px;overflow:hidden}
+  .canvas-wrap{flex:1 1 auto;min-width:0;max-width:none;width:auto;
+    display:flex;align-items:center;justify-content:center}
+  #game-canvas{width:auto;height:100%;max-width:100%;aspect-ratio:5/3}
+  .battle-side{display:flex;flex:0 0 300px;max-width:44vw;min-height:0;
+    flex-direction:column;gap:6px;overflow-y:auto;overflow-x:hidden}
+  .hud{max-width:none;padding:6px 8px;gap:6px}
+  .hud .sun-counter{font-size:18px}
+  .hud .wave-info{font-size:12px}
+  .hud .combo{font-size:14px;min-width:0}
+  .hud .mini-btn{padding:6px 8px;font-size:12px}
+  .plant-bar{max-width:none;padding:5px 6px;gap:5px;justify-content:space-between}
+  .plant-card{width:auto;flex:1 1 0;min-width:0;padding:4px 2px}
+  .plant-card canvas{width:40px;height:40px}
+  .plant-card .pc-name{font-size:11px}
+  .plant-card .pc-cost{font-size:11.5px}
+  .quiz{max-width:none;padding:8px 10px 10px}
+  .quiz-head{margin-bottom:5px;gap:6px}
+  .q-word{font-size:16px}
+  .q-ipa{font-size:12px}
+  .q-options{gap:6px;margin-top:4px}
+  .opt{padding:8px 6px;font-size:13px;min-height:40px}
+  .opt .letter{width:24px;height:24px;flex-basis:24px;font-size:13px}
+  .q-feedback{font-size:12px;min-height:18px;margin-top:5px}
+  .speak-btn{padding:3px 8px;font-size:12px}
+}
+/* 更矮的横屏手机：侧栏收窄、选项单列 */
+@media (orientation:landscape) and (max-height:400px){
+  .battle-side{flex-basis:264px}
+  .q-options{grid-template-columns:1fr}
+  .hud .wave-info{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 主菜单视图 ================= -->
+<section id="view-menu" class="view active">
+  <div class="logo">
+    <h1>单词大战僵尸</h1>
+    <p>答对单词就开火 · 植物大战僵尸单词版（初高中 60 词）</p>
+  </div>
+  <div class="level-row" id="level-row"></div>
+  <div class="menu-actions">
+    <button class="btn green" id="btn-help">玩法说明</button>
+    <button class="btn blue" id="btn-bgm-menu">音乐开</button>
+    <button class="btn blue" id="btn-export">导出存档</button>
+    <button class="btn ghost" id="btn-import">导入存档</button>
+    <button class="btn danger" id="btn-reset">清空存档</button>
+  </div>
+  <input type="file" id="save-file" accept=".json,application/json" style="display:none">
+</section>
+
+<!-- ================= 帮助视图 ================= -->
+<section id="view-help" class="view">
+  <div class="help-box card">
+    <h2>怎么玩</h2>
+    <h4>一句话规则</h4>
+    <p>僵尸沿 5 条草坪逼近房子。答对单词，全体植物立刻齐射并奖励阳光；答错或超时，僵尸向前压进一格、连击清零。
+       用阳光种植物、靠火力守住房子，扛过全部波次就过关。</h4>
+    <h4>答题与学习</h4>
+    <ul>
+      <li>三种题型：看英文选中文、看中文选英文、听音选词（电脑自动朗读，可点喇叭重听）。</li>
+      <li>每题四选一；答错的词自动进入错词本，后续会更高频率出现，连对 3 次才算掌握。</li>
+      <li>连击 3 发火球（伤害加倍）、5 发寒冰（全体减速冻结）、8 发辣椒轰炸（一行重伤害）。</li>
+    </ul>
+    <h4>战场操作</h4>
+    <ul>
+      <li>点植物卡片再点草坪格子种植；天上掉的阳光和向日葵产的阳光，点击即可拾取。</li>
+      <li>每条跑道最左有一辆小推车，僵尸突破时自动冲出救场，但每局只能用一次。</li>
+      <li>第 1 关不计时，第 2 关每题 20 秒、第 3 关 15 秒；进度自动保存在本机。</li>
+    </ul>
+    <h4>手机、平板与网页</h4>
+    <ul>
+      <li>手机请横屏游玩，竖屏会提示旋转；平板和电脑浏览器直接打开即可，画面自动适配屏幕。</li>
+      <li>手机和平板全程触屏点按；接电话、切后台会自动暂停，回来点“继续战斗”即可。</li>
+      <li>电脑键盘快捷键：A / B / C / D 选择答案，数字 1 至 5 选植物，空格或 P 暂停。</li>
+      <li>换手机、清浏览器缓存前，先用菜单里的“导出存档”备份，之后“导入存档”即可恢复进度。</li>
+    </ul>
+    <div class="note">
+      游戏配有一首程序实时合成的轻快循环背景音乐，以及射击、啃咬、爆炸、僵尸呻吟等二十种合成音效和单词朗读，菜单和战斗右上角均可独立开关音乐、音效与朗读，全部音频由代码生成，不加载任何音频文件。<br>
+      版权提示：植物大战僵尸角色名称与形象版权归 EA / PopCap；本游戏的背景音乐与音效均为程序原创，未使用任何原版录音素材。本游戏为家庭、课堂学习同人作品，禁止商用。
+    </div>
+    <p style="margin-top:16px;text-align:center">
+      <button class="btn green" id="btn-help-back">返回菜单</button>
+    </p>
+  </div>
+</section>
+
+<!-- ================= 战斗视图 ================= -->
+<section id="view-battle" class="view">
+  <div class="hud">
+    <div class="sun-counter"><span class="sun-dot"></span><span id="sun-num">150</span></div>
+    <div class="wave-info" id="wave-info">第 1 波 / 共 5 波</div>
+    <div class="combo" id="combo-info"></div>
+    <div class="spacer"></div>
+    <button class="mini-btn" id="btn-pause">暂停</button>
+    <button class="mini-btn" id="btn-bgm">音乐开</button>
+    <button class="mini-btn" id="btn-sound">音效开</button>
+    <button class="mini-btn" id="btn-tts">朗读开</button>
+    <button class="mini-btn" id="btn-quit">放弃本局</button>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="game-canvas" width="1000" height="600"></canvas>
+    <div class="pause-mask" id="pause-mask">
+      <h3>战斗已暂停</h3>
+      <p>切后台或接电话会自动暂停，准备好了就继续战斗</p>
+      <div class="row">
+        <button class="btn green" id="btn-resume">继续战斗</button>
+        <button class="btn ghost" id="btn-pause-quit">放弃本局</button>
+      </div>
+    </div>
+  </div>
+  <div class="battle-side">
+    <div class="plant-bar" id="plant-bar"></div>
+    <div class="quiz">
+      <div class="quiz-head">
+        <span class="q-badge" id="q-badge">题型</span>
+        <span class="q-word" id="q-word">题目加载中…</span>
+        <span class="q-ipa" id="q-ipa"></span>
+        <button class="speak-btn" id="btn-replay">重听</button>
+        <div class="timer" id="timer"><div class="timer-fill" id="timer-fill"></div></div>
+      </div>
+      <div class="q-options" id="q-options"></div>
+      <div class="q-feedback" id="q-feedback"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 结算视图 ================= -->
+<section id="view-result" class="view">
+  <div class="result-box card" id="result-box">
+    <h2 id="result-title">关卡完成！</h2>
+    <div class="stat-grid">
+      <div><b id="r-right">0</b><span>答对</span></div>
+      <div><b id="r-wrong">0</b><span>答错</span></div>
+      <div><b id="r-acc">0%</b><span>正确率</span></div>
+    </div>
+    <div class="wrong-list" id="r-wrong-list"></div>
+    <div class="result-actions">
+      <button class="btn green" id="btn-again">再来一局</button>
+      <button class="btn ghost" id="btn-home">返回菜单</button>
+    </div>
+  </div>
+</section>
+
+<div id="toast"></div>
+
+<!-- 手机竖屏旋转提示 -->
+<div id="rotate-tip">
+  <div class="phone-icon">📱</div>
+  <b>请横屏游玩</b>
+  <p>横过来拿手机，战场和答题按钮就能完整显示，体验和电脑上一样。</p>
+</div>
+
+<script>
+/* ================================================================
+   单词大战僵尸 —— 原生 JS 单文件游戏
+   模块：词库 / 存储 / 音频 / 答题引擎 / 塔防引擎 / 渲染 / 主循环
+   ================================================================ */
+
+/* ---------------- 词库（60 词，三关各 20） ----------------
+   t: 0=英选中 1=中选英 2=听音选词；a: 正确选项下标 */
+const WORDS = [
+// 第 1 关：中考核心
+{w:"achieve",i:"/əˈtʃiːv/",p:"v. 达到；完成；实现",t:0,o:["相信","完成；实现","离开","同意"],a:1,e:"You can achieve your dream if you keep trying.｜只要不断努力，你就能实现梦想。"},
+{w:"advice",i:"/ədˈvaɪs/",p:"n. 建议；劝告",t:0,o:["建议；劝告","装置；设备","通知；注意","实践；练习"],a:0,e:"Let me give you a piece of advice.｜让我给你一条建议。"},
+{w:"borrow",i:"/ˈbɒrəʊ/",p:"v.（向人）借入",t:0,o:["（把东西）借出","拿走；带走","借入；借用","带来；拿来"],a:2,e:"May I borrow your dictionary?｜我可以借你的词典用一下吗？"},
+{w:"discover",i:"/dɪˈskʌvə(r)/",p:"v. 发现；找到",t:0,o:["发明；创造","发现；找到","覆盖；掩盖","恢复；康复"],a:1,e:"Scientists discovered a new kind of plant.｜科学家发现了一种新植物。"},
+{w:"expect",i:"/ɪkˈspekt/",p:"v. 期待；预计",t:0,o:["除……之外","接受；收到","期待；预计","检查；核对"],a:2,e:"I expect to hear from you soon.｜我期待很快收到你的回信。"},
+{w:"mention",i:"/ˈmenʃn/",p:"v. 提到；说起",t:0,o:["注意到","修理；修补","打算；意图","提到；说起"],a:3,e:"She mentioned her plan in the email.｜她在邮件里提到了自己的计划。"},
+{w:"remind",i:"/rɪˈmaɪnd/",p:"v. 提醒；使想起",t:0,o:["保持；保留","提醒；使想起","后悔；懊悔","维持；供养"],a:1,e:"Please remind me to water the flowers.｜请提醒我浇花。"},
+{w:"similar",i:"/ˈsɪmələ(r)/",p:"adj. 相似的；类似的",t:0,o:["熟悉的","简单的","相似的；类似的","严肃的"],a:2,e:"The two games are similar in many ways.｜这两个游戏在很多方面很相似。"},
+{w:"valuable",i:"/ˈvæljuəbl/",p:"adj. 贵重的；有价值的",t:0,o:["多变的","贵重的；有价值的","可获得的","看得见的"],a:1,e:"Time is more valuable than money.｜时间比比金钱更宝贵。"},
+{w:"warn",i:"/wɔːn/",p:"v. 警告；告诫",t:0,o:["浪费","清洗","变暖","警告；告诫"],a:3,e:"The sign warns drivers to slow down.｜这个标志警告司机减速。"},
+{w:"proud",i:"/praʊd/",p:"adj. 自豪的；骄傲的",t:1,o:["polite","proud","quiet","loud"],a:1,e:"My parents are proud of my progress.｜父母为我的进步感到自豪。"},
+{w:"encourage",i:"/ɪnˈkʌrɪdʒ/",p:"v. 鼓励；激励",t:1,o:["encourage","count","enter","face"],a:0,e:"The teacher encourages us to ask questions.｜老师鼓励我们提问题。"},
+{w:"improve",i:"/ɪmˈpruːv/",p:"v. 改进；提高",t:1,o:["prove","remove","improve","move"],a:2,e:"Reading every day can improve your English.｜每天阅读能提高你的英语。"},
+{w:"describe",i:"/dɪˈskraɪb/",p:"v. 描述；形容",t:1,o:["describe","subscribe","prescribe","desert"],a:0,e:"Can you describe what the zombie looks like?｜你能描述一下僵尸长什么样吗？"},
+{w:"traditional",i:"/trəˈdɪʃənl/",p:"adj. 传统的",t:1,o:["personal","national","traditional","conditional"],a:2,e:"Dumplings are a traditional Chinese food.｜饺子是一种中国传统食物。"},
+{w:"decision",i:"/dɪˈsɪʒn/",p:"n. 决定；抉择",t:1,o:["discussion","decision","division","precision"],a:1,e:"It was hard to make a decision.｜当时很难做出决定。"},
+{w:"humorous",i:"/ˈhjuːmərəs/",p:"adj. 幽默的；滑稽的",t:2,o:["hungry","humorous","honest","curious"],a:1,e:"Our English teacher is very humorous.｜我们的英语老师非常幽默。"},
+{w:"knowledge",i:"/ˈnɒlɪdʒ/",p:"n. 知识；学问",t:2,o:["knowledge","college","acknowledge","edge"],a:0,e:"Knowledge is power.｜知识就是力量。"},
+{w:"suggest",i:"/səˈdʒest/",p:"v. 建议；提议",t:2,o:["support","suggest","suppose","succeed"],a:1,e:"I suggest taking a short rest.｜我建议休息一小会儿。"},
+{w:"invite",i:"/ɪnˈvaɪt/",p:"v. 邀请",t:2,o:["invent","invest","invite","involve"],a:2,e:"They invited me to their garden party.｜他们邀请我参加花园派对。"},
+// 第 2 关：中考拔高 / 高一
+{w:"abundant",i:"/əˈbʌndənt/",p:"adj. 大量的；丰盛的",t:0,o:["被抛弃的","大量的；丰盛的","突然的","缺席的"],a:1,e:"The garden has abundant sunlight in summer.｜夏天的花园阳光充足。"},
+{w:"benefit",i:"/ˈbenɪfɪt/",p:"n. 益处 v. 使受益",t:0,o:["利润","益处；使受益","奖品","预算"],a:1,e:"Running every day benefits your health.｜每天跑步对健康有益。"},
+{w:"challenge",i:"/ˈtʃælɪndʒ/",p:"n./v. 挑战",t:0,o:["变化","挑战","费用","冠军"],a:1,e:"Learning fifty words a week is a big challenge.｜一周学五十个单词是个不小的挑战。"},
+{w:"confidence",i:"/ˈkɒnfɪdəns/",p:"n. 信心；信任",t:0,o:["信心；信任","会议","机密","结构"],a:0,e:"Answering questions quickly builds confidence.｜快速答题能建立信心。"},
+{w:"curious",i:"/ˈkjʊəriəs/",p:"adj. 好奇的",t:0,o:["紧张的","认真的","好奇的","慷慨的"],a:2,e:"Children are curious about how plants grow.｜孩子们对植物怎样生长感到好奇。"},
+{w:"decorate",i:"/ˈdekəreɪt/",p:"v. 装饰；布置",t:0,o:["装饰；布置","减少","宣布","致力"],a:0,e:"We decorated the classroom with sunflowers.｜我们用向日葵布置教室。"},
+{w:"embarrass",i:"/ɪmˈbærəs/",p:"v. 使尴尬",t:0,o:["拥抱","使尴尬","大使","战斗"],a:1,e:"His wrong answer embarrassed him a little.｜答错让他有一点尴尬。"},
+{w:"essential",i:"/ɪˈsenʃl/",p:"adj. 必不可少的",t:0,o:["特别的","有帮助的","必不可少的","足够的"],a:2,e:"Water is essential to all living things.｜水对所有生物都必不可少。"},
+{w:"generous",i:"/ˈdʒenərəs/",p:"adj. 慷慨的",t:0,o:["慷慨的","总的","温柔的","有天赋的"],a:0,e:"It was generous of her to share her sun tokens.｜她很大方，愿意分享阳光。"},
+{w:"obstacle",i:"/ˈɒbstəkl/",p:"n. 障碍；阻碍",t:0,o:["目标","障碍；阻碍","观察","物体"],a:1,e:"Fear of mistakes is the biggest obstacle to speaking English.｜害怕犯错是开口说英语的最大障碍。"},
+{w:"accompany",i:"/əˈkʌmpəni/",p:"v. 陪伴；陪同",t:1,o:["accomplish","accompany","accuse","acquire"],a:1,e:"A parent should accompany the child in the first game.｜第一局家长应该陪着孩子一起玩。"},
+{w:"confuse",i:"/kənˈfjuːz/",p:"v. 使困惑；混淆",t:1,o:["refuse","confuse","confirm","conflict"],a:1,e:"The two similar words often confuse students.｜这两个形近词常把学生弄糊涂。"},
+{w:"determine",i:"/dɪˈtɜːmɪn/",p:"v. 决定；下决心",t:1,o:["determine","declare","defend","demand"],a:0,e:"She determined to finish all twenty cards.｜她下决心完成全部二十张卡。"},
+{w:"enthusiastic",i:"/ɪnˌθjuːziˈæstɪk/",p:"adj. 热情的",t:1,o:["energetic","enthusiastic","automatic","characteristic"],a:1,e:"The boy is enthusiastic about the word game.｜这个男孩对单词游戏充满热情。"},
+{w:"fortunate",i:"/ˈfɔːtʃənət/",p:"adj. 幸运的",t:1,o:["favourite","fortunate","familiar","fierce"],a:1,e:"We were fortunate to win the boss round.｜我们很幸运打赢了 Boss 关。"},
+{w:"independent",i:"/ˌɪndɪˈpendənt/",p:"adj. 独立的",t:1,o:["dependent","evident","independent","intelligent"],a:2,e:"Middle school students should become independent learners.｜中学生应该成为独立的学习者。"},
+{w:"negotiate",i:"/nɪˈɡəʊʃieɪt/",p:"v. 谈判；协商",t:2,o:["neglect","nominate","negotiate","navigate"],a:2,e:"They negotiated a short truce with the zombies.｜他们和僵尸谈成了短暂休战。"},
+{w:"particular",i:"/pəˈtɪkjələ(r)/",p:"adj. 特定的；挑剔的",t:2,o:["popular","particular","peculiar","participant"],a:1,e:"This pea shooter only attacks a particular row.｜这个豌豆射手只攻击特定的一行。"},
+{w:"recommend",i:"/ˌrekəˈmend/",p:"v. 推荐；建议",t:2,o:["recommend","recognize","record","recover"],a:0,e:"I recommend this word game to my classmates.｜我向同学推荐这个单词游戏。"},
+{w:"reluctant",i:"/rɪˈlʌktənt/",p:"adj. 不情愿的",t:2,o:["relevant","reluctant","reliable","remarkable"],a:1,e:"He was reluctant to give up his combo.｜他很不情愿中断自己的连击。"},
+// 第 3 关：高考高频
+{w:"acknowledge",i:"/əkˈnɒlɪdʒ/",p:"v. 承认；致谢",t:0,o:["获得","承认","了解","允许"],a:1,e:"He acknowledged that he had misread the word.｜他承认自己看错了那个单词。"},
+{w:"alternative",i:"/ɔːlˈtɜːnətɪv/",p:"n. 替代办法 adj. 替代的",t:0,o:["可供选择的办法","交替的","有吸引力的","保守的"],a:0,e:"If peas fail, fire is a good alternative.｜豌豆不管用时，火攻是不错的替代办法。"},
+{w:"consequence",i:"/ˈkɒnsɪkwəns/",p:"n. 后果；结果",t:0,o:["顺序","后果；结果","信心","结论"],a:1,e:"Every wrong answer has a consequence: zombies move forward.｜每个错误答案都有后果：僵尸前进。"},
+{w:"deliberate",i:"/dɪˈlɪbərət/",p:"adj. 故意的",t:0,o:["精致的","自由的","故意的","快乐的"],a:2,e:"The zombie's slow move was deliberate.｜僵尸放慢脚步是故意的。"},
+{w:"distinguish",i:"/dɪˈstɪŋɡwɪʃ/",p:"v. 区分；辨别",t:0,o:["熄灭","区分；辨别","分发","打扰"],a:1,e:"Can you distinguish borrow from lend?｜你能区分 borrow 和 lend 吗？"},
+{w:"eliminate",i:"/ɪˈlɪmɪneɪt/",p:"v. 消除；消灭",t:0,o:["限制","消除；消灭","发出","举起"],a:1,e:"The chili eliminated a whole row of zombies.｜辣椒消灭了一整行僵尸。"},
+{w:"evaluate",i:"/ɪˈvæljueɪt/",p:"v. 评估；评价",t:0,o:["评估；评价","蒸发","进化","唤起"],a:0,e:"The report evaluates each student's word mastery.｜这份报告评估每位学生的单词掌握情况。"},
+{w:"genuine",i:"/ˈdʒenjuɪn/",p:"adj. 真正的；真诚的",t:0,o:["慷慨的","总的","真正的；真诚的","温和的"],a:2,e:"Her smile after the win was genuine.｜获胜后她的笑容是发自内心的。"},
+{w:"inevitable",i:"/ɪnˈevɪtəbl/",p:"adj. 不可避免的",t:0,o:["看不见的","不可避免的","难以置信的","无价的"],a:1,e:"Repeated review makes progress inevitable.｜反复复习让进步成为必然。"},
+{w:"vulnerable",i:"/ˈvʌlnərəbl/",p:"adj. 脆弱的",t:0,o:["自愿的","有价值的","脆弱的；易受伤的","生动的"],a:2,e:"A wall-nut without peas is vulnerable.｜没有豌豆掩护的坚果墙很脆弱。"},
+{w:"anticipate",i:"/ænˈtɪsɪpeɪt/",p:"v. 预期；预料",t:1,o:["participate","anticipate","appreciate","associate"],a:1,e:"Good players anticipate where the next zombie appears.｜会玩的人能预判下一只僵尸出现的位置。"},
+{w:"hesitate",i:"/ˈhezɪteɪt/",p:"v. 犹豫；踌躇",t:1,o:["hesitate","handle","harvest","highlight"],a:0,e:"Don't hesitate to choose the answer you believe.｜别犹豫，选你认定的答案。"},
+{w:"justify",i:"/ˈdʒʌstɪfaɪ/",p:"v. 证明……正当",t:1,o:["justify","judge","junior","justice"],a:0,e:"Hard work justifies every sun token you spend.｜努力让你花掉的每颗阳光都值得。"},
+{w:"perceive",i:"/pəˈsiːv/",p:"v. 察觉；感知",t:1,o:["receive","perceive","perform","persuade"],a:1,e:"Children quickly perceive the rhythm of the game.｜孩子们很快能察觉到游戏的节奏。"},
+{w:"preserve",i:"/prɪˈzɜːv/",p:"v. 保护；保存",t:1,o:["preserve","reserve","observe","deserve"],a:0,e:"Wall-nuts preserve the house from zombie attacks.｜坚果墙保护房子免受僵尸攻击。"},
+{w:"legitimate",i:"/lɪˈdʒɪtɪmət/",p:"adj. 合法的；正当的",t:1,o:["logical","legislative","legitimate","literary"],a:2,e:"Please use legitimate learning materials.｜请使用正版合法的学习资料。"},
+{w:"fluctuate",i:"/ˈflʌktʃueɪt/",p:"v. 波动；起伏",t:2,o:["formulate","fluctuate","frustrate","flourish"],a:1,e:"Scores may fluctuate before words are fully mastered.｜单词完全掌握前，分数可能会有波动。"},
+{w:"manipulate",i:"/məˈnɪpjuleɪt/",p:"v. 操纵；调度",t:2,o:["multiply","manufacture","manipulate","moderate"],a:2,e:"Players manipulate plants by spending sun tokens.｜玩家通过消耗阳光来调度植物。"},
+{w:"preliminary",i:"/prɪˈlɪmɪnəri/",p:"adj. 初步的；预备的",t:2,o:["preliminary","primary","primitive","privileged"],a:0,e:"This paper game is a preliminary version of the digital one.｜纸面游戏是电子版的初步原型。"},
+{w:"simultaneous",i:"/ˌsɪmlˈteɪniəs/",p:"adj. 同时发生的",t:2,o:["spontaneous","simultaneous","suspicious","subconscious"],a:1,e:"The music and the shooting are simultaneous.｜音乐和射击是同步响起的。"}
+];
+
+/* ---------------- 关卡配置 ---------------- */
+const LEVELS = [
+  {name:"第 1 关 · 白天草坪", sub:"中考核心 20 词 · 不计时", quizTime:0,
+    spawn:[["normal",0],["normal",1],["normal",2],["cone",0],["normal",1],["normal",2],
+           ["cone",1],["normal",0],["cone",2],["normal",1]],
+    interval:[7,6], speed:9.5, finalWaveAt:9},
+  {name:"第 2 关 · 黄昏来袭", sub:"进阶 20 词 · 每题 20 秒", quizTime:20,
+    spawn:[["normal",0],["normal",2],["cone",1],["normal",0],["cone",2],["normal",1],
+           ["bucket",0],["cone",1],["normal",2],["cone",0],["normal",1],["bucket",2],
+           ["cone",1],["normal",0],["cone",2],["normal",1]],
+    interval:[6,4.5], speed:11.5, finalWaveAt:13},
+  {name:"第 3 关 · 月夜 Boss", sub:"高考高频 20 词 · 每题 15 秒", quizTime:15,
+    spawn:[["cone",0],["normal",2],["cone",1],["bucket",0],["normal",0],["cone",2],
+           ["bucket",1],["cone",0],["normal",2],["bucket",2],["cone",1],["normal",0],
+           ["cone",2],["bucket",0],["cone",1],["normal",2],["cone",0],["bucket",1],
+           ["cone",2],["boss",1]],
+    interval:[5,3.6], speed:13.5, finalWaveAt:16}
+];
+const QT_NAME=["英选中","中选英","听音选词"];
+
+/* ---------------- 本地存档 ---------------- */
+const SAVE_KEY="pvz_word_save_v1";
+const Save={
+  data:{unlocked:1,best:{},wrong:{},settings:{muted:false,tts:true,sfx:true,bgm:true}},
+  load(){try{const raw=localStorage.getItem(SAVE_KEY);if(raw)this.data=Object.assign(this.data,JSON.parse(raw));}catch(e){}
+    if(!this.data.settings)this.data.settings={muted:false,tts:true,sfx:true,bgm:true};
+    if(this.data.settings.bgm===undefined)this.data.settings.bgm=true;},
+  save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(this.data));}catch(e){}},
+  recordWrong(w){const b=this.data.wrong[w]||{wrong:0,streak:0,master:false};b.wrong++;b.streak=0;b.master=false;
+    this.data.wrong[w]=b;this.save();},
+  recordRight(w){const b=this.data.wrong[w];if(!b)return;b.streak++;if(b.streak>=3)b.master=true;this.save();}
+};
+
+/* ---------------- 工具 ---------------- */
+const $=id=>document.getElementById(id);
+const rand=(a,b)=>a+Math.random()*(b-a);
+const shuffle=arr=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));
+  [a[i],a[j]]=[a[j],a[i]];}return a;};
+let toastTimer=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),1800);}
+function showView(id){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$(id).classList.add("active");}
+
+/* ---------------- 朗读 TTS ---------------- */
+const TTS={
+  voice:null,
+  init(){if(!("speechSynthesis" in window))return;
+    const pick=()=>{const vs=speechSynthesis.getVoices();
+      this.voice=vs.find(v=>/en-US/i.test(v.lang)&&/female|zira|aria|jenny/i.test(v.name))||
+                 vs.find(v=>/^en/i.test(v.lang))||null;};
+    pick();speechSynthesis.onvoiceschanged=pick;},
+  speak(text){if(!Save.data.settings.tts||!("speechSynthesis" in window))return;
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=.85;
+    if(this.voice)u.voice=this.voice;speechSynthesis.speak(u);}
+};
+
+/* ---------------- WebAudio 合成音效 ---------------- */
+const Sfx={
+  ctx:null,enabled:true,
+  ensure(){if(this.ctx){if(this.ctx.state==="suspended")this.ctx.resume().catch(()=>{});return;}
+    try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}},
+  tone(freq,dur,type="sine",vol=.18,slideTo=null,delay=0){
+    if(!this.ctx||!this.enabled)return;
+    const t0=this.ctx.currentTime+delay,osc=this.ctx.createOscillator(),g=this.ctx.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(freq,t0);
+    if(slideTo)osc.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+    g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);
+    osc.connect(g);g.connect(this.ctx.destination);osc.start(t0);osc.stop(t0+dur+.02);},
+  noise(dur,vol=.2,lp=1200){if(!this.ctx||!this.enabled)return;
+    const n=Math.floor(this.ctx.sampleRate*dur),buf=this.ctx.createBuffer(1,n,this.ctx.sampleRate),
+      d=buf.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+    const src=this.ctx.createBufferSource();src.buffer=buf;
+    const f=this.ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=lp;
+    const g=this.ctx.createGain();g.gain.value=vol;
+    src.connect(f);f.connect(g);g.connect(this.ctx.destination);src.start();},
+  shoot(){this.tone(520,.12,"square",.08,260);},
+  iceShoot(){this.tone(760,.16,"triangle",.1,380);},
+  hit(){this.noise(.08,.15,2000);this.tone(180,.08,"sine",.12,90);},
+  sun(){this.tone(880,.09,"sine",.12);this.tone(1320,.12,"sine",.1,null,.08);},
+  plant(){this.tone(300,.15,"triangle",.14,480);},
+  wrong(){this.tone(240,.2,"sine",.12,170);this.tone(170,.25,"sine",.09,130,.12);},
+  freeze(){this.tone(1200,.25,"triangle",.1,1800);this.tone(1600,.3,"sine",.07,2200,.08);},
+  boom(){this.noise(.5,.3,700);this.tone(90,.4,"sawtooth",.18,40);},
+  mower(){this.noise(.35,.16,900);this.tone(120,.3,"sawtooth",.1,90);},
+  click(){this.tone(660,.06,"square",.07);},
+  win(){[523,659,784,1046].forEach((f,i)=>this.tone(f,.22,"triangle",.14,null,i*.15));},
+  lose(){[392,330,262,196].forEach((f,i)=>this.tone(f,.28,"sine",.13,null,i*.2));},
+  // —— 植物与僵尸事件音（全部程序合成，无外部音频文件） ——
+  pea(){this.tone(420,.09,"sine",.07,200);},                       // 豌豆自动点射
+  produce(){this.tone(660,.08,"triangle",.07);this.tone(990,.1,"triangle",.06,null,.07);}, // 向日葵产阳光
+  correct(){this.tone(784,.1,"triangle",.1);this.tone(1046,.14,"triangle",.09,null,.09);}, // 答对叮咚
+  combo(){[659,880,1175].forEach((f,i)=>this.tone(f,.12,"triangle",.1,null,i*.07));},      // 连击奖励
+  chomp(){this.noise(.06,.1,900);this.tone(140,.07,"square",.07,70);},                    // 僵尸啃植物
+  groan(){this.tone(170,.45,"sawtooth",.045,95);this.tone(128,.45,"sine",.04,72,.02);},   // 僵尸呻吟
+  die(){this.tone(320,.25,"sawtooth",.08,70);this.noise(.15,.07,1000);},                  // 僵尸倒下
+  warn(){this.tone(220,.22,"square",.07,180);this.tone(220,.22,"square",.07,180,.28);}    // 一大波警告
+};
+
+/* ---------------- 原创循环 BGM（WebAudio 实时序列器，无音频文件） ---------------- */
+const Bgm={
+  bpm:112,step:0,playing:false,timer:null,nextTime:0,master:null,
+  // 8 小节 × 4 个八分音，C 大调轻快诙谐旋律（null 为休止）；C4=60
+  MELODY:[64,67,69,67, 72,69,67,64, 65,69,74,72, 71,74,67,null,
+          64,67,72,71, 69,72,76,74, 69,77,76,72, 74,71,67,null],
+  BASS:[36,33,38,43, 36,33,41,43],                 // C-Am-Dm-G-C-Am-F-G 根音
+  freq(m){return 440*Math.pow(2,(m-69)/12);},
+  ensure(){Sfx.ensure();
+    if(Sfx.ctx&&!this.master){this.master=Sfx.ctx.createGain();this.master.gain.value=.85;this.master.connect(Sfx.ctx.destination);}},
+  env(g,t,vol,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);},
+  lead(m,t,d){const c=Sfx.ctx,o=c.createOscillator(),g=c.createGain();
+    o.type="triangle";o.frequency.value=this.freq(m);this.env(g,t,.075,d*.9);
+    o.connect(g);g.connect(this.master);o.start(t);o.stop(t+d);},
+  bassNote(m,t){const c=Sfx.ctx,o=c.createOscillator(),g=c.createGain();
+    o.type="sine";o.frequency.value=this.freq(m);this.env(g,t,.09,.22);
+    o.connect(g);g.connect(this.master);o.start(t);o.stop(t+.24);},
+  kick(t){const c=Sfx.ctx,o=c.createOscillator(),g=c.createGain();
+    o.type="sine";o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
+    this.env(g,t,.16,.13);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+.15);},
+  noiseHit(t,dur,vol,type,ff){const c=Sfx.ctx,n=Math.floor(c.sampleRate*dur),
+      b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+    for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+    const s=c.createBufferSource();s.buffer=b;
+    const f=c.createBiquadFilter();f.type=type;f.frequency.value=ff;
+    const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(f);f.connect(g);g.connect(this.master);s.start(t);s.stop(t+dur);},
+  scheduleStep(st,t){
+    const bar=Math.floor(st/8)%8,inBar=st%8,eighth=60/this.bpm/2;
+    if(inBar%2===0){const m=this.MELODY[bar*4+inBar/2];if(m!==null&&m!==undefined)this.lead(m,t,eighth);}
+    if(inBar===0||inBar===4)this.bassNote(this.BASS[bar],t);
+    if(inBar===0||inBar===4)this.kick(t);
+    if(inBar===2||inBar===6)this.noiseHit(t,.09,.07,"highpass",1600);          // 小鼓
+    this.noiseHit(t,.03,inBar%2?.012:.028,"highpass",7000);                    // 踩镲
+  },
+  tick(){const c=Sfx.ctx;if(!c)return;
+    if(this.nextTime<c.currentTime-.3)this.nextTime=c.currentTime+.05;  // 后台节流后不补排音符
+    while(this.nextTime<c.currentTime+.12){
+      this.scheduleStep(this.step,this.nextTime);
+      this.nextTime+=60/this.bpm/2;this.step=(this.step+1)%64;}},
+  start(){this.ensure();
+    if(!Sfx.ctx||this.playing||Save.data.settings.bgm===false)return;
+    if(Sfx.ctx.state==="suspended")Sfx.ctx.resume().catch(()=>{});
+    this.nextTime=Sfx.ctx.currentTime+.08;
+    this.timer=setInterval(()=>this.tick(),30);this.playing=true;},
+  stop(){if(this.timer){clearInterval(this.timer);this.timer=null;}this.playing=false;},
+  sync(){Save.data.settings.bgm===false?this.stop():this.start();}
+};
+
+/* ---------------- 暂停（含切后台自动暂停） ---------------- */
+function isBattling(){return G&&!G.over&&$("view-battle").classList.contains("active");}
+function pauseGame(){
+  if(!isBattling()||G.paused)return;
+  G.paused=true;
+  $("pause-mask").classList.add("show");
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+  Bgm.stop();
+  Sfx.click();
+}
+function resumeGame(){
+  if(!isBattling()||!G.paused)return;
+  G.paused=false;
+  $("pause-mask").classList.remove("show");
+  lastTs=performance.now();
+  Bgm.start();
+  Sfx.click();
+}
+function quitRun(){
+  if(!G)return;
+  G.over=true;G.paused=false;
+  $("pause-mask").classList.remove("show");
+  cancelAnimationFrame(rafId);
+  Bgm.start();
+  showView("view-menu");renderMenu();
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)pauseGame();
+});
+window.addEventListener("blur",()=>pauseGame());
+
+/* ---------------- 手机轻震动（跟随音效开关，可被设置静音） ---------------- */
+function buzz(ms){
+  if(Sfx.enabled&&navigator.vibrate){try{navigator.vibrate(ms);}catch(e){}}
+}
+
+/* ---------------- 存档导出 / 导入 ---------------- */
+function exportSave(){
+  const payload={app:"pvz-word",version:1,exportedAt:new Date().toISOString(),data:Save.data};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  const d=new Date(),pad=n=>String(n).padStart(2,"0");
+  a.href=URL.createObjectURL(blob);
+  a.download=`单词大战僵尸存档_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
+  toast("存档已导出，请妥善保存");
+}
+function importSave(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const payload=JSON.parse(reader.result);
+      const data=payload&&payload.data?payload.data:payload;
+      if(typeof data.unlocked!=="object"&&typeof data.unlocked!=="number")throw new Error("bad");
+      if(!data.wrong||!data.best)throw new Error("bad");
+      if(!confirm("导入将覆盖当前本机的解锁记录、最佳成绩和错词本，确定继续吗？"))return;
+      data.settings=Object.assign({muted:false,tts:true,sfx:true,bgm:true},data.settings||{});
+      Save.data=data;Save.save();
+      Sfx.enabled=Save.data.settings.sfx;
+      $("btn-sound").textContent=Sfx.enabled?"音效开":"音效关";
+      $("btn-tts").textContent=Save.data.settings.tts?"朗读开":"朗读关";
+      syncBgmButtons();Bgm.sync();
+      renderMenu();
+      toast("存档导入成功");
+    }catch(err){
+      alert("这个文件不是有效的游戏存档，请选择本游戏导出的 JSON 文件。");
+    }
+  };
+  reader.readAsText(file);
+}
+/* ================================================================
+   引擎一：常量、状态、答题联动、阳光与种植
+   ================================================================ */
+const ROWS=5, COLS=9;
+const GRID_X=86, GRID_Y=70, CELL_W=96, CELL_H=96;
+const SPAWN_X=958, HOUSE_X=62;
+const LETTERS=["A","B","C","D"];
+const PLANT_DEFS={
+  peashooter:{name:"豌豆射手",cost:100,hp:300,fireCd:1.6,dmg:20,recharge:5,order:0},
+  sunflower:{name:"向日葵",cost:50,hp:300,sunCd:8,recharge:5,order:1},
+  wallnut:{name:"坚果墙",cost:50,hp:1400,recharge:12,order:2},
+  snowpea:{name:"寒冰射手",cost:175,hp:300,fireCd:1.6,dmg:20,ice:true,recharge:8,order:3},
+  chili:{name:"火爆辣椒",cost:125,hp:1,instant:true,recharge:18,order:4}
+};
+const ZDEF={
+  normal:{body:100,armor:0,speedMul:1,label:"普通僵尸"},
+  cone:{body:100,armor:200,speedMul:1,label:"路障僵尸"},
+  bucket:{body:100,armor:500,speedMul:1,label:"铁桶僵尸"},
+  boss:{body:100,armor:1100,speedMul:.82,scale:1.35,label:"僵王头目"}
+};
+const cellCenter=(col,row)=>({x:GRID_X+col*CELL_W+CELL_W/2,y:GRID_Y+row*CELL_H+CELL_H/2});
+const rowCenterY=r=>GRID_Y+r*CELL_H+CELL_H/2;
+const colAtX=x=>Math.floor((x-GRID_X)/CELL_W);
+const posAtX=x=>Math.max(0,Math.min(COLS-1,colAtX(x)));
+
+let G=null, rafId=null, lastTs=0;
+
+function newGame(levelIdx){
+  const lv=LEVELS[levelIdx];
+  G={
+    levelIdx, lv,
+    sun:150, plants:Array.from({length:ROWS},()=>Array(COLS).fill(null)),
+    zombies:[], bullets:[], suns:[], parts:[], texts:[],
+    mowers:Array.from({length:ROWS},(_,r)=>({row:r,used:false,running:false,x:34})),
+    cooldowns:{}, selected:null, hoverCol:-1,hoverRow:-1,
+    combo:0, comboHit:{3:false,5:false,8:false},
+    skyTimer:6, spawned:0, spawnTimes:[], time:0, over:false, result:null,
+    quiz:{card:null,locked:false,left:0},
+    q:null, qQueue:[], qRound:0,
+    stats:{right:0,wrong:0,wrongWords:new Set()},
+    finalHinted:false
+  };
+  // 展开刷怪时间表
+  const n=lv.spawn.length;
+  for(let i=0;i<n;i++){
+    const t=lv.interval[0]*(1-i/Math.max(1,n-1))+lv.interval[1]*(i/Math.max(1,n-1));
+    G.spawnTimes.push((i===0?1.2:1.2)+i*t+rand(-.5,.5));
+  }
+  buildQueue();
+  nextQuestion();
+}
+
+/* ---------------- 出题队列（错词加权） ---------------- */
+function buildQueue(){
+  const start=G.levelIdx*20;
+  let pool=WORDS.slice(start,start+20);
+  pool=shuffle(pool);
+  // 存档里未掌握的本关词加权重现
+  const extra=[];
+  pool.forEach(card=>{
+    const b=Save.data.wrong[card.w];
+    if(b&&!b.master)extra.push(card);
+  });
+  G.qQueue=shuffle(pool.concat(extra));
+}
+function nextQuestion(){
+  if(G.over)return;
+  if(G.qQueue.length===0){
+    // 本局错词再战
+    const again=WORDS.slice(G.levelIdx*20,G.levelIdx*20+20)
+      .filter(c=>G.stats.wrongWords.has(c.w));
+    G.qQueue=shuffle(again);
+    if(G.qQueue.length===0)G.qQueue=shuffle(WORDS.slice(G.levelIdx*20,G.levelIdx*20+20));
+  }
+  G.q=G.qQueue.shift();
+  G.quiz.locked=false;
+  G.quiz.left=G.lv.quizTime;
+  renderQuiz();
+  if(G.q.t===2)setTimeout(()=>TTS.speak(G.q.w),250);
+}
+
+/* ---------------- 答题 DOM ---------------- */
+function renderQuiz(){
+  const q=G.q;if(!q)return;
+  $("q-badge").textContent=QT_NAME[q.t];
+  $("q-ipa").textContent=q.t===0?q.i:"";
+  if(q.t===0){$("q-word").textContent=q.w;}
+  else if(q.t===1){$("q-word").textContent=q.p;}
+  else{$("q-word").textContent="听发音，选出你听到的单词";}
+  $("btn-replay").style.display=q.t===2?"block":"none";
+  const box=$("q-options");box.innerHTML="";
+  q.o.forEach((opt,i)=>{
+    const b=document.createElement("button");
+    b.className="opt";
+    b.innerHTML=`<span class="letter">${LETTERS[i]}</span><span>${opt}</span>`;
+    b.onclick=()=>answer(i);
+    box.appendChild(b);
+  });
+  $("q-feedback").textContent="";
+  $("q-feedback").className="q-feedback";
+  const tm=$("timer");
+  if(G.lv.quizTime>0){tm.classList.add("on");G.quiz.left=G.lv.quizTime;}
+  else tm.classList.remove("on");
+  $("timer-fill").style.width="100%";
+}
+function answer(idx){
+  if(G.over||G.quiz.locked||G.paused)return;
+  G.quiz.locked=true;
+  const q=G.q, ok=(idx===q.a);
+  const btns=$("q-options").querySelectorAll(".opt");
+  btns.forEach((b,i)=>{
+    if(i===q.a)b.classList.add("correct");
+    if(i===idx&&!ok)b.classList.add("wrong");
+    if(i!==q.a&&i!==idx)b.classList.add("dim");
+  });
+  const fb=$("q-feedback");
+  if(ok){
+    G.stats.right++;Save.recordRight(q.w);
+    G.combo++;
+    const reward=G.combo>=3?40:25;
+    G.sun+=reward;
+    Sfx.correct();buzz(15);
+    fb.textContent=`答对了！${q.w} ${q.i}｜${q.p}　+${reward} 阳光，连击 ${G.combo}`;
+    TTS.speak(q.w);
+    // 达成 3 连击的那一题由 checkCombo 统一发射加倍火球，避免两轮齐射叠加
+    if(!(G.combo===3&&!G.comboHit[3]))volley(false);
+    checkCombo();
+  }else{
+    G.stats.wrong++;G.stats.wrongWords.add(q.w);Save.recordWrong(q.w);
+    G.combo=0;G.comboHit={3:false,5:false,8:false};
+    Sfx.wrong();buzz(45);
+    fb.classList.add("bad");
+    fb.textContent=idx<0?"超时了！":"答错了！";
+    fb.textContent+=`正确答案：${LETTERS[q.a]}. ${q.o[q.a]}｜${q.w} ${q.i}｜${q.p}`;
+    TTS.speak(q.w);
+    zombiePush();
+  }
+  setTimeout(()=>{if(!G.over)nextQuestion();},ok?950:1500);
+}
+
+/* ---------------- 连击奖励 ---------------- */
+function checkCombo(){
+  const c=G.combo;
+  if(c===3&&!G.comboHit[3]){G.comboHit[3]=true;toast("3 连击 · 火球齐射，伤害加倍！");
+    volley(true);Sfx.combo();Sfx.shoot();}
+  if(c===5&&!G.comboHit[5]){G.comboHit[5]=true;toast("5 连击 · 寒冰爆发，全体冻结！");
+    G.zombies.forEach(z=>{z.slow=Math.max(z.slow,3);});Sfx.combo();Sfx.freeze();
+    spawnText(500,120,"全体冻结！","#4fc3f7");}
+  if(c===8&&!G.comboHit[8]){G.comboHit[8]=true;toast("8 连击 · 辣椒轰炸！");
+    let best=0,bestRow=0;
+    G.zombies.forEach(z=>{const cnt=G.zombies.filter(x=>x.row===z.row).length;
+      if(cnt>best){best=cnt;bestRow=z.row;}});
+    chiliBlast(bestRow,300);Sfx.combo();Sfx.boom();}
+}
+
+/* ---------------- 植物齐射（答题联动核心） ---------------- */
+function volley(boost){
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const p=G.plants[r][c];
+      if(p&&(p.type==="peashooter"||p.type==="snowpea")){
+        const center=cellCenter(c,r);
+        G.bullets.push({row:r,x:center.x+26,y:center.y-8,
+          speed:380,dmg:p.def.dmg*(boost?2:1),ice:!!p.def.ice,boost});
+        p.def.ice?Sfx.iceShoot():Sfx.shoot();
+      }
+    }
+  }
+}
+function chiliBlast(row,dmg){
+  const y=rowCenterY(row);
+  for(let i=0;i<26;i++)G.parts.push({x:rand(GRID_X,960),y:y+rand(-30,30),
+    vx:rand(-60,60),vy:rand(-120,20),life:rand(.4,.9),max:.9,color:["#ff5722","#ffb300","#fff176"][i%3],size:rand(5,11)});
+  G.zombies.slice().forEach(z=>{if(z.row===row)hurtZombie(z,dmg);});
+}
+function hurtZombie(z,dmg){
+  z.flash=.12;
+  if(z.armor>0){const a=Math.min(z.armor,dmg);z.armor-=a;dmg-=a;}
+  z.hp-=dmg;
+  G.parts.push({x:z.x,y:rowCenterY(z.row)-44,vx:rand(-40,40),vy:rand(-70,-20),
+    life:.4,max:.4,color:"#c8e6a0",size:5});
+  if(z.hp<=0){
+    for(let i=0;i<8;i++)G.parts.push({x:z.x,y:rowCenterY(z.row)-30,vx:rand(-90,90),vy:rand(-110,-30),
+      life:.6,max:.6,color:z.type==="boss"?"#b0bec5":"#90a959",size:rand(4,8)});
+    G.zombies=G.zombies.filter(x=>x!==z);
+    Sfx.die();
+    spawnText(z.x,rowCenterY(z.row)-60,"击倒！","#fff176");
+  }
+}
+function zombiePush(){
+  // 答错：未冻结僵尸向前压进
+  G.zombies.forEach(z=>{
+    if(z.slow>0){z.slow=Math.max(0,z.slow-.5);return;}
+    z.x-=34;z.boost=1.2;z.boostT=.8;
+  });
+}
+
+/* ---------------- 阳光与种植 ---------------- */
+function dropSun(x,y,ty){
+  G.suns.push({x,y,ty,vy:60,value:25,life:13,got:false});
+}
+function tryPlant(key,col,row){
+  const def=PLANT_DEFS[key];
+  if(G.cooldowns[key]>0||G.sun<def.cost||G.plants[row][col])return false;
+  if(def.instant){
+    G.sun-=def.cost;G.cooldowns[key]=def.recharge;
+    chiliBlast(row,1800);Sfx.boom();buzz(50);
+    spawnText(cellCenter(col,row).x,cellCenter(col,row).y,"火爆辣椒！","#ff5722");
+    return true;
+  }
+  const p={type:key,def,row,col,hp:def.hp,maxHp:def.hp,fireT:rand(.2,1),sunT:def.sunCd||0,born:0};
+  G.plants[row][col]=p;G.sun-=def.cost;G.cooldowns[key]=def.recharge;
+  Sfx.plant();
+  for(let i=0;i<6;i++)G.parts.push({x:cellCenter(col,row).x,y:cellCenter(col,row).y+20,
+    vx:rand(-50,50),vy:rand(-80,-20),life:.5,max:.5,color:"#aed581",size:4});
+  return true;
+}
+function selectPlant(key){
+  if(G.paused)return;
+  if(G.cooldowns[key]>0){toast("卡片冷却中");return;}
+  if(G.sun<PLANT_DEFS[key].cost){toast("阳光不够啦，多答对几道题！");return;}
+  G.selected=G.selected===key?null:key;
+  Sfx.click();
+}
+
+/* ================================================================
+   引擎二：实时循环、碰撞、波次、推车
+   ================================================================ */
+function spawnZombie(type,indexNum){
+  const rowsCount=Array.from({length:ROWS},(_,r)=>G.zombies.filter(z=>z.row===r).length);
+  let row=0;
+  for(let r=1;r<ROWS;r++)if(rowsCount[r]<rowsCount[row])row=r;
+  if(Math.random()<.35)row=Math.floor(Math.random()*ROWS);
+  const def=ZDEF[type];
+  const z={type,row,x:SPAWN_X+rand(0,26),hp:def.body,armor:def.armor,def,
+    base:G.lv.speed*def.speedMul,slow:0,boostT:0,eat:0,flash:0,phase:rand(0,6.28),
+    scale:def.scale||1,sfxT:0};
+  G.zombies.push(z);
+  G.spawned++;
+  Sfx.groan();
+}
+function spawnText(x,y,text,color){G.texts.push({x,y,text,color,life:1.1,vy:-34});}
+
+function update(dt){
+  if(G.over)return;
+  G.time+=dt;
+  for(const k in G.cooldowns)G.cooldowns[k]=Math.max(0,G.cooldowns[k]-dt);
+
+  // 刷怪
+  while(G.spawned<G.spawnTimes.length&&G.time>=G.spawnTimes[G.spawned]){
+    const idx=G.spawned;
+    const type=G.lv.spawn[idx][0];
+    if(idx===G.lv.finalWaveAt&&!G.finalHinted){G.finalHinted=true;toast("一大波僵尸正在靠近！");Sfx.warn();}
+    spawnZombie(type,idx);
+  }
+
+  // 天降阳光
+  G.skyTimer-=dt;
+  if(G.skyTimer<=0){dropSun(rand(GRID_X+40,920),-20,rand(110,500));G.skyTimer=8.5;}
+
+  // 植物自动行为
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const p=G.plants[r][c];if(!p)continue;
+    p.born+=dt;
+    const center=cellCenter(c,r);
+    if(p.type==="peashooter"||p.type==="snowpea"){
+      p.fireT-=dt;
+      const hasTarget=G.zombies.some(z=>z.row===r&&z.x>GRID_X&&z.x<SPAWN_X+30);
+      if(p.fireT<=0&&hasTarget){
+        p.fireT=p.def.fireCd;
+        G.bullets.push({row:r,x:center.x+26,y:center.y-8,speed:400,
+          dmg:p.def.dmg,ice:!!p.def.ice,boost:false});
+        Sfx.pea();
+      }
+    }else if(p.type==="sunflower"){
+      p.sunT-=dt;
+      if(p.sunT<=0){p.sunT=p.def.sunCd;dropSun(center.x+rand(-14,14),center.y-20,center.y+18);Sfx.produce();}
+    }
+  }
+
+  // 子弹飞行与命中
+  for(const b of G.bullets)b.x+=b.speed*dt;
+  G.bullets=G.bullets.filter(b=>{
+    if(b.x>990)return false;
+    const tgt=G.zombies.find(z=>z.row===b.row&&Math.abs(z.x-b.x)<30&&z.x>HOUSE_X);
+    if(tgt){
+      hurtZombie(tgt,b.dmg);
+      if(b.ice)tgt.slow=Math.max(tgt.slow,2.5);
+      Sfx.hit();
+      return false;
+    }
+    return true;
+  });
+
+  // 僵尸推进、啃食、突破
+  const plantBlocked=(z)=>{
+    const c=posAtX(z.x);
+    const p=G.plants[z.row][c];
+    if(p&&Math.abs(cellCenter(c,z.row).x-z.x)<42)return p;
+    return null;
+  };
+  G.zombies.forEach(z=>{
+    z.flash=Math.max(0,z.flash-dt);
+    z.boostT=Math.max(0,z.boostT-dt);
+    z.sfxT-=dt;
+    if(z.slow>0)z.slow-=dt;
+    const blocker=plantBlocked(z);
+    if(blocker){
+      z.eat+=dt;
+      blocker.hp-=110*dt;
+      if(z.sfxT<=0){z.sfxT=.45;Sfx.chomp();}
+      if(blocker.hp<=0){G.plants[z.row][blocker.col]=null;
+        spawnText(cellCenter(blocker.col,z.row).x,cellCenter(blocker.col,z.row).y,"被吃掉了","#ef9a9a");}
+    }else{
+      const mul=(z.slow>0?.45:1)*(z.boostT>0?1.25:1);
+      z.x-=z.base*mul*dt;
+    }
+    if(z.x<=HOUSE_X){
+      const m=G.mowers[z.row];
+      if(!m.used&&!m.running){m.running=true;Sfx.mower();buzz(60);toast(`第 ${z.row+1} 路小推车启动！`);}
+      else if(m.used){endGame(false,z);}
+    }
+  });
+
+  // 小推车冲撞
+  G.mowers.forEach(m=>{
+    if(m.running){
+      m.x+=470*dt;
+      G.parts.push({x:m.x,y:rowCenterY(m.row)+18,vx:rand(-40,-10),vy:rand(-30,0),
+        life:.4,max:.4,color:"#9e9e9e",size:4});
+      G.zombies.slice().forEach(z=>{if(z.row===m.row&&Math.abs(z.x-m.x)<40){
+        for(let i=0;i<10;i++)G.parts.push({x:z.x,y:rowCenterY(z.row)-30,vx:rand(-120,120),vy:rand(-130,-20),
+          life:.7,max:.7,color:"#90a959",size:rand(4,9)});
+        G.zombies=G.zombies.filter(x=>x!==z);}});
+      if(m.x>1020){m.running=false;m.used=true;}
+    }
+  });
+
+  // 阳光体
+  G.suns.forEach(s=>{
+    if(!s.got){if(s.y<s.ty)s.y=Math.min(s.ty,s.y+s.vy*dt);else s.life-=dt;}
+  });
+  G.suns=G.suns.filter(s=>!s.got&&s.life>0);
+
+  // 粒子与飘字
+  G.parts.forEach(p=>{p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;});
+  G.parts=G.parts.filter(p=>p.life>0);
+  G.texts.forEach(t=>{t.life-=dt;t.y+=t.vy*dt;});
+  G.texts=G.texts.filter(t=>t.life>0);
+
+  // 答题限时
+  if(!G.quiz.locked&&G.lv.quizTime>0){
+    G.quiz.left-=dt;
+    if(G.quiz.left<=0)answer(-1);
+  }
+
+  // 胜利
+  if(G.spawned>=G.spawnTimes.length&&G.zombies.length===0)endGame(true);
+}
+
+/* ---------------- 画布输入 ---------------- */
+function canvasPoint(e){
+  const cv=$("game-canvas"),rect=cv.getBoundingClientRect();
+  const cx=(e.clientX-rect.left)/rect.width*1000;
+  const cy=(e.clientY-rect.top)/rect.height*600;
+  return {x:cx,y:cy};
+}
+function onCanvasClick(e){
+  if(!G||G.over||G.paused)return;
+  const cv=$("game-canvas"),rect=cv.getBoundingClientRect();
+  const {x,y}=canvasPoint(e);
+  // 画布在手机上被缩小时，放大阳光的画布坐标判定半径，保证手指好点
+  const scale=rect.width/1000;
+  const sunR=Math.max(34,Math.min(62,34/Math.max(.45,scale)));
+  // 优先拾阳光
+  for(const s of G.suns){
+    if(!s.got&&Math.hypot(s.x-x,s.y-y)<sunR){
+      s.got=true;G.sun+=s.value;Sfx.sun();
+      spawnText(s.x,s.y,"+25","#fff176");return;
+    }
+  }
+  const col=Math.floor((x-GRID_X)/CELL_W),row=Math.floor((y-GRID_Y)/CELL_H);
+  if(row<0||row>=ROWS||col<0||col>=COLS)return;
+  if(G.selected){
+    if(tryPlant(G.selected,col,row))G.selected=null;
+  }else{
+    toast("先在下方植物栏选一棵植物");
+  }
+}
+function onCanvasMove(e){
+  if(!G)return;
+  const {x,y}=canvasPoint(e);
+  G.hoverCol=Math.floor((x-GRID_X)/CELL_W);G.hoverRow=Math.floor((y-GRID_Y)/CELL_H);
+}
+
+/* ================================================================
+   渲染：Q 版矢量手绘
+   ================================================================ */
+const cv=$("game-canvas"),ctx=cv.getContext("2d");
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,6.284);ctx.closePath();}
+
+function drawBackground(){
+  // 房子
+  ctx.fillStyle="#8d6e63";ctx.fillRect(0,0,84,600);
+  ctx.fillStyle="#fff3e0";ctx.fillRect(8,150,68,300);
+  ctx.fillStyle="#c62828";ctx.beginPath();ctx.moveTo(4,150);ctx.lineTo(42,96);ctx.lineTo(80,150);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#5d4037";rr(28,360,28,52,5);ctx.fill();
+  ctx.fillStyle="#bbdefb";ctx.fillRect(18,190,20,20);ctx.fillRect(46,190,20,20);
+  ctx.fillStyle="#e0e0e0";ctx.strokeStyle="#8d6e63";ctx.lineWidth=2;
+  ctx.strokeRect(18,190,20,20);ctx.strokeRect(46,190,20,20);
+  // 草坪棋盘
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    ctx.fillStyle=(r+c)%2?"#689f38":"#7cb342";
+    ctx.fillRect(GRID_X+c*CELL_W,GRID_Y+r*CELL_H,CELL_W,CELL_H);
+  }
+  // 右侧泥土出生区
+  ctx.fillStyle="#5d4037";ctx.fillRect(GRID_X+COLS*CELL_W,0,1000-(GRID_X+COLS*CELL_W),600);
+  ctx.fillStyle="#4e342e";
+  for(let r=0;r<ROWS;r++){ctx.fillRect(GRID_X+COLS*CELL_W+8,GRID_Y+r*CELL_H+58,30,38);
+    ctx.fillStyle="#795548";ctx.fillRect(GRID_X+COLS*CELL_W+4,GRID_Y+r*CELL_H+50,38,10);ctx.fillStyle="#4e342e";}
+  // 网格线
+  ctx.strokeStyle="rgba(255,255,255,.14)";ctx.lineWidth=1;
+  for(let c=0;c<=COLS;c++){ctx.beginPath();ctx.moveTo(GRID_X+c*CELL_W,GRID_Y);
+    ctx.lineTo(GRID_X+c*CELL_W,GRID_Y+ROWS*CELL_H);ctx.stroke();}
+  for(let r=0;r<=ROWS;r++){ctx.beginPath();ctx.moveTo(GRID_X,GRID_Y+r*CELL_H);
+    ctx.lineTo(GRID_X+COLS*CELL_W,GRID_Y+r*CELL_H);ctx.stroke();}
+}
+
+function drawPlantShape(c,type,x,y,s,t,hpRatio){
+  const ctx=c;
+  // 局部绘图辅助，保证画到传入的任意画布（主画布或卡片小图标）
+  const circle=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,6.284);c.closePath();};
+  const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);
+    c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();};
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  if(type==="peashooter"||type==="snowpea"){
+    const ice=type==="snowpea",body=ice?"#26c6da":"#43a047",dark=ice?"#00838f":"#2e7d32",
+      light=ice?"#b2ebf2":"#a5d6a7";
+    ctx.fillStyle=dark;ctx.beginPath();ctx.ellipse(-14,20,16,9,.4,0,6.284);ctx.fill();
+    ctx.beginPath();ctx.ellipse(12,22,14,8,-.4,0,6.284);ctx.fill();
+    ctx.fillStyle=body;circle(0,-2,24);ctx.fill();
+    ctx.fillStyle=light;circle(-8,-10,9);ctx.fill();
+    ctx.fillStyle=dark;rr(14,-10,22,15,7);ctx.fill();
+    ctx.fillStyle="#1b3a1b";circle(30,-2,6.5);ctx.fill();
+    ctx.fillStyle="#fff";circle(6,-9,6.5);ctx.fill();ctx.fillStyle="#1b3a1b";circle(8,-9,3.2);ctx.fill();
+    ctx.fillStyle=light;ctx.beginPath();ctx.ellipse(-2,-26,6,10,-.4,0,6.284);ctx.fill();
+    if(ice){ctx.fillStyle="rgba(255,255,255,.75)";
+      for(let k=0;k<3;k++){const a=t*1.5+k*2.1;circle(Math.cos(a)*26,-2+Math.sin(a)*26,2.2);ctx.fill();}}
+  }else if(type==="sunflower"){
+    ctx.strokeStyle="#558b2f";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(0,26);ctx.lineTo(0,6);ctx.stroke();
+    ctx.fillStyle="#7cb342";ctx.beginPath();ctx.ellipse(-10,16,10,5,-.5,0,6.284);ctx.fill();
+    for(let k=0;k<12;k++){const a=k/12*6.284;
+      ctx.fillStyle=k%2?"#fdd835":"#fbc02d";
+      ctx.beginPath();ctx.ellipse(Math.cos(a)*20,-12+Math.sin(a)*20,9,5,a,0,6.284);ctx.fill();}
+    ctx.fillStyle="#fb8c00";circle(0,-12,16);ctx.fill();
+    ctx.fillStyle="#fff8e1";circle(-5,-16,3.4);ctx.fill();circle(5,-16,3.4);ctx.fill();
+    ctx.strokeStyle="#5d2a05";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-10,7,.25,2.9);ctx.stroke();
+  }else if(type==="wallnut"){
+    const hurt=hpRatio<.33?2:hpRatio<.66?1:0;
+    ctx.fillStyle="#8d5740";rr(-21,-26,42,52,20);ctx.fill();
+    ctx.fillStyle="#b07a5d";rr(-15,-22,16,26,12);ctx.fill();
+    ctx.fillStyle="#fff";circle(-7,-8,5.5);ctx.fill();circle(7,-8,5.5);ctx.fill();
+    ctx.fillStyle="#3e2723";circle(-6,-8,2.6);ctx.fill();circle(8,-8,2.6);ctx.fill();
+    ctx.strokeStyle="#4e2a1c";ctx.lineWidth=2.4;ctx.beginPath();
+    if(hurt===0)ctx.arc(0,2,7,.2,2.95);else if(hurt===1)ctx.arc(0,8,6,3.6,5.8);
+    else{ctx.arc(-4,7,4,3.4,5.6);ctx.arc(5,7,4,3.6,5.9);}
+    ctx.stroke();
+    if(hurt){ctx.strokeStyle="rgba(62,39,35,.7)";ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(-14,-18);ctx.lineTo(-6,-6);ctx.lineTo(-12,4);ctx.stroke();}
+  }else if(type==="chili"){
+    ctx.fillStyle="#e53935";ctx.beginPath();
+    ctx.moveTo(-8,-20);ctx.bezierCurveTo(-24,4,-12,30,14,28);
+    ctx.bezierCurveTo(26,26,24,6,12,-12);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#43a047";ctx.beginPath();ctx.ellipse(-8,-22,8,5,-.6,0,6.284);ctx.fill();
+    ctx.fillStyle="#fff";circle(8,-4,4.5);ctx.fill();ctx.fillStyle="#1b3a1b";circle(9,-4,2.2);ctx.fill();
+    ctx.strokeStyle="#5b1616";ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(2,-12);ctx.lineTo(12,-8);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawZombieShape(z){
+  const x=z.x,y=rowCenterY(z.row),s=z.scale,bob=Math.sin(G.time*7+z.phase)*2.5;
+  ctx.save();ctx.translate(x,y+bob);ctx.scale(s,s);
+  if(z.slow>0){ctx.fillStyle="rgba(79,195,247,.18)";circle(0,-26,34);ctx.fill();}
+  // 腿
+  const leg=Math.sin(G.time*7+z.phase)*7;
+  ctx.fillStyle="#37474f";rr(-12,12,9,22+leg*.3,3);ctx.fill();rr(3,12,9,22-leg*.3,3);ctx.fill();
+  // 身体
+  ctx.fillStyle="#546e7a";rr(-15,-14,30,32,8);ctx.fill();
+  ctx.fillStyle="#b71c1c";ctx.beginPath();ctx.moveTo(-2,-12);ctx.lineTo(3,-12);ctx.lineTo(1,8);ctx.closePath();ctx.fill();
+  // 伸出的手臂
+  ctx.strokeStyle="#90a959";ctx.lineWidth=7;ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(10,-6);ctx.lineTo(28,-10+Math.sin(G.time*5+z.phase)*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-10,-4);ctx.lineTo(24,2+Math.cos(G.time*5+z.phase)*2);ctx.stroke();
+  // 头
+  ctx.fillStyle=z.flash>0?"#ffffff":"#9ccc65";circle(0,-30,15);ctx.fill();
+  ctx.fillStyle="#fff";rr(-8,-36,8,7,2);ctx.fill();rr(2,-36,8,7,2);ctx.fill();
+  ctx.fillStyle="#1b3a1b";circle(-3,-33,2.4);ctx.fill();circle(6,-33,2.4);ctx.fill();
+  ctx.strokeStyle="#4e5b25";ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-7,-24);ctx.lineTo(9,-24);ctx.stroke();
+  ctx.fillStyle="#fff";for(let k=-6;k<=8;k+=4){ctx.fillRect(k,-25,2.5,3);}
+  // 防具
+  if(z.armor>0){
+    if(z.type==="cone"){
+      ctx.fillStyle="#fb8c00";ctx.beginPath();ctx.moveTo(-12,-42);ctx.lineTo(12,-42);ctx.lineTo(0,-64);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#fff3e0";ctx.fillRect(-9,-49,18,4);
+    }else{
+      ctx.fillStyle=z.type==="boss"?"#455a64":"#90a4ae";rr(-16,-50,32,16,5);ctx.fill();
+      ctx.fillStyle="rgba(255,255,255,.35)";rr(-13,-48,7,10,2);ctx.fill();
+      ctx.strokeStyle="#546e7a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-50,15,Math.PI,0);ctx.stroke();
+      if(z.type==="boss"){ctx.strokeStyle="#e53935";ctx.lineWidth=3;
+        ctx.beginPath();ctx.moveTo(-9,-40);ctx.lineTo(-2,-36);ctx.moveTo(9,-40);ctx.lineTo(2,-36);ctx.stroke();}
+    }
+  }
+  ctx.restore();
+  // 血条
+  const total=z.def.body+z.def.armor,cur=Math.max(0,z.hp)+Math.max(0,z.armor);
+  const w=38*s,bx=x-w/2,by=y-72*s;
+  ctx.fillStyle="rgba(0,0,0,.45)";rr(bx,by,w,6,3);ctx.fill();
+  ctx.fillStyle=cur/total>.4?"#7cb342":"#e53935";rr(bx,by,w*cur/total,6,3);ctx.fill();
+}
+function drawSun(s){
+  ctx.save();ctx.translate(s.x,s.y+Math.sin(G.time*3+s.x)*2);
+  ctx.globalAlpha=Math.min(1,s.life<2?s.life/2:1);
+  ctx.rotate(G.time*.8);
+  ctx.fillStyle="rgba(255,213,79,.5)";for(let k=0;k<8;k++){ctx.rotate(.785);
+    ctx.fillRect(-2,-30,4,10);}
+  ctx.rotate(-.785*8);
+  const g=ctx.createRadialGradient(-5,-6,3,0,0,22);
+  g.addColorStop(0,"#fff59d");g.addColorStop(.7,"#ffca28");g.addColorStop(1,"#ff8f00");
+  ctx.fillStyle=g;circle(0,0,21);ctx.fill();
+  ctx.restore();ctx.globalAlpha=1;
+}
+function drawMower(m){
+  const y=rowCenterY(m.row);
+  ctx.save();ctx.translate(m.x,y+14);
+  ctx.fillStyle="#c62828";rr(-16,-14,30,18,5);ctx.fill();
+  ctx.fillStyle="#b0bec5";ctx.beginPath();ctx.moveTo(14,-12);ctx.lineTo(30,-2);ctx.lineTo(14,4);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#263238";circle(-8,8,7);ctx.fill();circle(10,8,7);ctx.fill();
+  ctx.fillStyle="#90a4ae";circle(-8,8,3);ctx.fill();circle(10,8,3);ctx.fill();
+  ctx.restore();
+}
+
+const Render={
+  draw(){
+    ctx.clearRect(0,0,1000,600);
+    drawBackground();
+    // 悬停格
+    if(G.selected&&G.hoverCol>=0&&G.hoverCol<COLS&&G.hoverRow>=0&&G.hoverRow<ROWS){
+      ctx.fillStyle="rgba(255,235,130,.45)";
+      ctx.fillRect(GRID_X+G.hoverCol*CELL_W,GRID_Y+G.hoverRow*CELL_H,CELL_W,CELL_H);
+    }
+    // 推车
+    G.mowers.forEach(m=>{if(!m.used)drawMower(m);});
+    // 植物
+    for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const p=G.plants[r][c];
+      if(p){const cen=cellCenter(c,r);
+        const grow=Math.min(1,p.born*3);
+        drawPlantShape(ctx,p.type,cen.x,cen.y+6,1.05*grow,G.time,p.hp/p.maxHp);}}
+    // 阳光
+    G.suns.forEach(drawSun);
+    // 僵尸（按 x 排序，远的先画）
+    G.zombies.slice().sort((a,b)=>b.x-a.x).forEach(drawZombieShape);
+    // 子弹
+    G.bullets.forEach(b=>{
+      if(b.boost){ctx.fillStyle="#ff7043";circle(b.x,b.y,8);ctx.fill();
+        ctx.fillStyle="rgba(255,179,0,.7)";circle(b.x-10,b.y,5);ctx.fill();}
+      else if(b.ice){ctx.fillStyle="#80deea";circle(b.x,b.y,7);ctx.fill();
+        ctx.fillStyle="#e0f7fa";circle(b.x-2,b.y-2,3);ctx.fill();}
+      else{ctx.fillStyle="#9ccc65";circle(b.x,b.y,7);ctx.fill();
+        ctx.fillStyle="#dcedc8";circle(b.x-2,b.y-2,3);ctx.fill();}
+    });
+    // 粒子与飘字
+    G.parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/p.max);
+      ctx.fillStyle=p.color;circle(p.x,p.y,p.size);ctx.fill();});
+    ctx.globalAlpha=1;
+    G.texts.forEach(t=>{ctx.globalAlpha=Math.min(1,t.life*1.6);
+      ctx.font="bold 20px Microsoft YaHei";ctx.textAlign="center";
+      ctx.lineWidth=4;ctx.strokeStyle="rgba(0,0,0,.55)";ctx.strokeText(t.text,t.x,t.y);
+      ctx.fillStyle=t.color;ctx.fillText(t.text,t.x,t.y);});
+    ctx.globalAlpha=1;
+  }
+};
+
+/* ================================================================
+   UI：菜单、植物卡栏、HUD、结算
+   ================================================================ */
+function stars(acc){return "★".repeat(acc>=.9?3:acc>=.75?2:1)+"☆".repeat(3-(acc>=.9?3:acc>=.75?2:1));}
+function renderMenu(){
+  const row=$("level-row");row.innerHTML="";
+  LEVELS.forEach((lv,i)=>{
+    const lock=(i+1)>Save.data.unlocked;
+    const best=Save.data.best[i+1];
+    const card=document.createElement("div");
+    card.className="level-card card"+(lock?" locked":"");
+    card.innerHTML=`<h3>${lv.name}</h3>
+      <span class="tag">${lv.sub}</span>
+      <ul><li>僵尸 ${lv.spawn.length} 只，最后一只都是硬骨头</li>
+      <li>题库为对应难度 20 词，错词高频复现</li>
+      <li>${lv.quizTime===0?"答题不计时，先熟悉节奏":`每题限时 ${lv.quizTime} 秒，节奏更紧`}</li></ul>
+      <div class="best">${best?`历史最佳：${Math.round(best.acc*100)}% ${stars(best.acc)}`:(lock?"【未解锁】通关上一关后解锁":"未挑战")}</div>`;
+    card.onclick=()=>{if(lock)toast("先打赢上一关才能解锁");else startLevel(i);};
+    row.appendChild(card);
+  });
+}
+const plantEls={};
+function buildPlantBar(){
+  const bar=$("plant-bar");bar.innerHTML="";
+  Object.keys(PLANT_DEFS).sort((a,b)=>PLANT_DEFS[a].order-PLANT_DEFS[b].order).forEach(key=>{
+    const d=PLANT_DEFS[key];
+    const el=document.createElement("div");
+    el.className="plant-card";
+    const ic=document.createElement("canvas");ic.width=56;ic.height=56;
+    const ictx=ic.getContext("2d");
+    ictx.translate(28,32);ictx.scale(.92,.92);
+    drawPlantShape(ictx,key,0,0,1,0,1);
+    el.appendChild(ic);
+    const nm=document.createElement("div");nm.className="pc-name";nm.textContent=d.name;el.appendChild(nm);
+    const co=document.createElement("div");co.className="pc-cost";co.textContent=d.cost+" 阳光";el.appendChild(co);
+    const mask=document.createElement("div");mask.className="cool-mask";mask.style.height="0%";el.appendChild(mask);
+    el.onclick=()=>{if(G&&!G.over)selectPlant(key);};
+    bar.appendChild(el);plantEls[key]={el,mask};
+  });
+}
+function syncHud(){
+  if(!G)return;
+  $("sun-num").textContent=G.sun;
+  $("wave-info").textContent=`波次进度 ${Math.min(G.spawned,G.spawnTimes.length)} / ${G.spawnTimes.length}`;
+  $("combo-info").textContent=G.combo>=2?`连击 ×${G.combo}`:"";
+  for(const key in plantEls){
+    const d=PLANT_DEFS[key],{el,mask}=plantEls[key];
+    el.classList.toggle("selected",G.selected===key);
+    el.classList.toggle("poor",G.sun<d.cost);
+    const ratio=G.cooldowns[key]>0?G.cooldowns[key]/d.recharge:0;
+    mask.style.height=(ratio*100).toFixed(0)+"%";
+  }
+  if(G.lv.quizTime>0&&!G.quiz.locked){
+    const ratio=Math.max(0,G.quiz.left/G.lv.quizTime);
+    const fill=$("timer-fill");
+    fill.style.width=(ratio*100).toFixed(1)+"%";
+    fill.classList.toggle("low",ratio<.3);
+  }
+}
+
+/* ---------------- 结算 ---------------- */
+function endGame(win){
+  if(G.over)return;
+  G.over=true;G.paused=false;
+  $("pause-mask").classList.remove("show");
+  cancelAnimationFrame(rafId);
+  win?Sfx.win():Sfx.lose();
+  const total=G.stats.right+G.stats.wrong,acc=total?G.stats.right/total:0;
+  if(win){
+    Save.data.unlocked=Math.max(Save.data.unlocked,Math.min(3,G.levelIdx+2));
+    const prev=Save.data.best[G.levelIdx+1];
+    if(!prev||acc>prev.acc)Save.data.best[G.levelIdx+1]={acc};
+    Save.save();
+  }
+  $("result-box").className="result-box card "+(win?"win":"lose");
+  $("result-title").textContent=win?"守住了房子，关卡完成！":"房子被僵尸吃掉了…再试一次！";
+  $("r-right").textContent=G.stats.right;
+  $("r-wrong").textContent=G.stats.wrong;
+  $("r-acc").textContent=Math.round(acc*100)+"%";
+  const wl=$("r-wrong-list");
+  if(G.stats.wrongWords.size===0){wl.innerHTML="<b>本关零失误，全部单词一次答对！</b>";}
+  else{
+    wl.innerHTML="<b>需要复盘的词（已进错词本，后面会反复出现）：</b><br>"+
+      [...G.stats.wrongWords].map(w=>{
+        const card=WORDS.find(x=>x.w===w);
+        return `${w} ${card?card.i:""} ${card?card.p:""}`;
+      }).join("<br>");
+  }
+  setTimeout(()=>showView("view-result"),900);
+}
+
+/* ---------------- 主循环 ---------------- */
+function loop(ts){
+  if(!G||G.over)return;
+  const dt=Math.min(.05,(ts-lastTs)/1000||0);lastTs=ts;
+  if(!G.paused){update(dt);syncHud();}
+  Render.draw();
+  rafId=requestAnimationFrame(loop);
+}
+function startLevel(i){
+  Sfx.ensure();Bgm.start();
+  newGame(i);
+  G.paused=false;
+  $("pause-mask").classList.remove("show");
+  showView("view-battle");
+  cancelAnimationFrame(rafId);
+  lastTs=performance.now();
+  rafId=requestAnimationFrame(loop);
+}
+
+/* ---------------- 事件绑定与启动 ---------------- */
+function syncBgmButtons(){
+  const on=Save.data.settings.bgm!==false;
+  $("btn-bgm").textContent=on?"音乐开":"音乐关";
+  $("btn-bgm-menu").textContent=on?"音乐开":"音乐关";
+}
+function bind(){
+  $("btn-help").onclick=()=>{Sfx.click();showView("view-help");};
+  $("btn-help-back").onclick=()=>{Sfx.click();showView("view-menu");};
+  $("btn-export").onclick=()=>{Sfx.click();exportSave();};
+  $("btn-import").onclick=()=>{Sfx.click();$("save-file").click();};
+  $("save-file").onchange=e=>{const f=e.target.files[0];if(f)importSave(f);e.target.value="";};
+  $("btn-reset").onclick=()=>{if(confirm("确定清空全部解锁记录和错词本吗？建议先导出存档备份。")){
+    localStorage.removeItem(SAVE_KEY);Save.load();renderMenu();toast("存档已清空");}};
+  $("btn-sound").onclick=function(){Sfx.ensure();Sfx.enabled=!Sfx.enabled;
+    Save.data.settings.sfx=Sfx.enabled;Save.save();
+    this.textContent=Sfx.enabled?"音效开":"音效关";};
+  $("btn-tts").onclick=function(){Save.data.settings.tts=!Save.data.settings.tts;Save.save();
+    this.textContent=Save.data.settings.tts?"朗读开":"朗读关";};
+  const toggleBgm=()=>{Sfx.ensure();
+    Save.data.settings.bgm=Save.data.settings.bgm===false;
+    Save.save();Bgm.sync();syncBgmButtons();};
+  $("btn-bgm").onclick=toggleBgm;
+  $("btn-bgm-menu").onclick=toggleBgm;
+  $("btn-pause").onclick=()=>pauseGame();
+  $("btn-resume").onclick=()=>resumeGame();
+  $("btn-pause-quit").onclick=()=>{if(confirm("放弃本局回到菜单吗？本局进度不会保存。"))quitRun();};
+  $("btn-quit").onclick=()=>{if(confirm("放弃本局回到菜单吗？本局进度不会保存。"))quitRun();};
+  $("btn-replay").onclick=()=>{if(G&&G.q)TTS.speak(G.q.w);};
+  $("btn-again").onclick=()=>startLevel(G.levelIdx);
+  $("btn-home").onclick=()=>{showView("view-menu");renderMenu();};
+  const canvas=$("game-canvas");
+  canvas.addEventListener("pointerdown",onCanvasClick);
+  canvas.addEventListener("pointermove",onCanvasMove);
+
+  // 网页端键盘快捷键
+  const plantKeys=Object.keys(PLANT_DEFS).sort((a,b)=>PLANT_DEFS[a].order-PLANT_DEFS[b].order);
+  document.addEventListener("keydown",e=>{
+    if(!isBattling())return;
+    const k=e.key.toLowerCase();
+    if(k===" "||k==="p"){e.preventDefault();G.paused?resumeGame():pauseGame();return;}
+    if(G.paused||G.quiz.locked)return;
+    if(["a","b","c","d"].includes(k)){
+      const idx=["a","b","c","d"].indexOf(k);
+      const btns=$("q-options").querySelectorAll(".opt");
+      if(btns[idx])btns[idx].click();
+      return;
+    }
+    if(["1","2","3","4","5"].includes(e.key)){
+      const key=plantKeys[Number(e.key)-1];
+      if(key)selectPlant(key);
+    }
+  });
+
+  // 浏览器自动播放策略：首次点击或按键后才能启动音频，顺带起 BGM
+  const armAudio=()=>{Sfx.ensure();Bgm.start();
+    document.removeEventListener("pointerdown",armAudio);
+    document.removeEventListener("keydown",armAudio);};
+  document.addEventListener("pointerdown",armAudio);
+  document.addEventListener("keydown",armAudio);
+}
+function init(){
+  Save.load();TTS.init();
+  Sfx.enabled=Save.data.settings.sfx;
+  $("btn-sound").textContent=Sfx.enabled?"音效开":"音效关";
+  $("btn-tts").textContent=Save.data.settings.tts?"朗读开":"朗读关";
+  syncBgmButtons();
+  buildPlantBar();bind();renderMenu();
+}
+init();
+</script>
+</body>
+</html>
